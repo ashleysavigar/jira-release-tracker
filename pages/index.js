@@ -17,19 +17,33 @@ export default function Home() {
       .catch((err) => setVersionsError(err.message))
   }, [])
 
-  if (selectedVersion) {
-    return <TicketList version={selectedVersion} onBack={() => setSelectedVersion(null)} />
-  }
-
   return (
-    <main style={{ padding: 24, fontFamily: 'sans-serif', maxWidth: 720, margin: '0 auto' }}>
-      <h1>Select your version!</h1>
+    <>
+      <header className="app-header">
+        <div className="app-header-inner">
+          <span className="app-logo">🚀</span>
+          <span className="app-title">CCS Release Tracker</span>
+        </div>
+      </header>
 
-      {versionsError && <p style={{ color: '#c00' }}>Error: {versionsError}</p>}
-      {!versions && !versionsError && <p>Loading releases…</p>}
+      {selectedVersion ? (
+        <TicketList version={selectedVersion} onBack={() => setSelectedVersion(null)} />
+      ) : (
+        <main className="page">
+          <h1 className="page-title">Select a release</h1>
+          <p className="page-subtitle">Jump into a version to see its tickets and their status.</p>
 
-      {versions && <VersionMenu versions={versions} onSelect={setSelectedVersion} />}
-    </main>
+          {versionsError && <div className="state-error">Error: {versionsError}</div>}
+          {!versions && !versionsError && (
+            <p className="state-message">
+              <span className="spinner" /> Loading releases…
+            </p>
+          )}
+
+          {versions && <VersionMenu versions={versions} onSelect={setSelectedVersion} />}
+        </main>
+      )}
+    </>
   )
 }
 
@@ -39,17 +53,17 @@ function VersionMenu({ versions, onSelect }) {
 
   return (
     <>
-      <section style={{ marginBottom: 32 }}>
-        <h2>Active releases</h2>
-        {active.length === 0 && <p>No active (unreleased) versions found.</p>}
+      <section className="section">
+        <div className="section-heading">
+          <h2>Active releases</h2>
+        </div>
+        {active.length === 0 && <p className="empty-note">No active (unreleased) versions found.</p>}
         <VersionButtons versions={active} onSelect={onSelect} />
       </section>
 
-      <details>
-        <summary style={{ cursor: 'pointer', fontSize: 18, fontWeight: 'bold' }}>
-          Past releases ({released.length})
-        </summary>
-        <div style={{ marginTop: 16 }}>
+      <details className="collapsible">
+        <summary>Past releases ({released.length})</summary>
+        <div className="collapsible-body">
           <VersionButtons versions={released} onSelect={onSelect} />
         </div>
       </details>
@@ -59,27 +73,44 @@ function VersionMenu({ versions, onSelect }) {
 
 function VersionButtons({ versions, onSelect }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="version-grid">
       {versions.map((v) => (
-        <button
-          key={v.id}
-          onClick={() => onSelect(v)}
-          style={{
-            textAlign: 'left',
-            padding: '10px 14px',
-            border: '1px solid #ccc',
-            borderRadius: 6,
-            background: v.released ? '#f5f5f5' : '#eaf6ea',
-            cursor: 'pointer',
-            fontSize: 15,
-          }}
-        >
-          {v.name}
-          {v.releaseDate && <span style={{ color: '#666' }}> — {v.releaseDate}</span>}
+        <button key={v.id} className="version-card" onClick={() => onSelect(v)}>
+          <div>
+            <div className="version-name">{v.name}</div>
+            {v.releaseDate && <div className="version-date">{v.releaseDate}</div>}
+          </div>
+          <div className="version-meta">
+            <span className={`pill ${v.released ? 'pill-released' : 'pill-active'}`}>
+              <span className="pill-dot" />
+              {v.released ? 'Released' : 'Active'}
+            </span>
+            <span className="chevron">›</span>
+          </div>
         </button>
       ))}
     </div>
   )
+}
+
+function statusClass(status) {
+  const s = status.toUpperCase()
+  if (s === TARGET_STATUS) return 'status-success'
+  if (s.includes('BLOCK') || s.includes('FAIL')) return 'status-danger'
+  if (s.includes('DONE') || s.includes('CLOSED') || s.includes('RESOLVED') || s.includes('DEPLOYED')) return 'status-success'
+  if (s.includes('PROGRESS') || s.includes('REVIEW') || s.includes('TESTING')) return 'status-progress'
+  if (s.includes('TO DO') || s.includes('OPEN') || s.includes('BACKLOG')) return ''
+  return 'status-warning'
+}
+
+function initials(name) {
+  if (!name || name === 'Unassigned') return '—'
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('')
 }
 
 function TicketList({ version, onBack }) {
@@ -99,48 +130,49 @@ function TicketList({ version, onBack }) {
   }, [version.id])
 
   return (
-    <main style={{ padding: 24, fontFamily: 'sans-serif', maxWidth: 960, margin: '0 auto' }}>
-      <button onClick={onBack} style={{ marginBottom: 16, cursor: 'pointer' }}>
+    <main className="page">
+      <button className="back-link" onClick={onBack}>
         ‹ Back to versions
       </button>
-      <h1>{version.name}</h1>
 
-      {error && <p style={{ color: '#c00' }}>Error: {error}</p>}
-      {!tickets && !error && <p>Loading tickets…</p>}
+      <div className="version-header">
+        <h1 className="page-title" style={{ marginBottom: 0 }}>
+          {version.name}
+        </h1>
+        {version.releaseDate && <span className="version-header-date">{version.releaseDate}</span>}
+      </div>
 
-      {tickets && tickets.length === 0 && <p>No tickets found for this release.</p>}
+      {error && <div className="state-error">Error: {error}</div>}
+      {!tickets && !error && (
+        <p className="state-message">
+          <span className="spinner" /> Loading tickets…
+        </p>
+      )}
+
+      {tickets && tickets.length === 0 && <p className="empty-note">No tickets found for this release.</p>}
 
       {tickets && tickets.length > 0 && (
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ textAlign: 'left', borderBottom: '2px solid #ccc' }}>
-              <th style={{ padding: 8 }}>Key</th>
-              <th style={{ padding: 8 }}>Summary</th>
-              <th style={{ padding: 8 }}>Status</th>
-              <th style={{ padding: 8 }}>Assignee</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tickets.map((ticket) => (
-              <tr
-                key={ticket.key}
-                style={{
-                  borderBottom: '1px solid #eee',
-                  background: ticket.status.toUpperCase() === TARGET_STATUS ? '#d4f8d4' : 'transparent',
-                }}
-              >
-                <td style={{ padding: 8 }}>
-                  <a href={ticket.url} target="_blank" rel="noreferrer">
-                    {ticket.key}
-                  </a>
-                </td>
-                <td style={{ padding: 8 }}>{ticket.summary}</td>
-                <td style={{ padding: 8 }}>{ticket.status}</td>
-                <td style={{ padding: 8 }}>{ticket.assignee}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ticket-list">
+          {tickets.map((ticket) => (
+            <div
+              key={ticket.key}
+              className={`ticket-card ${ticket.status.toUpperCase() === TARGET_STATUS ? 'is-highlighted' : ''}`}
+            >
+              <a className="ticket-key" href={ticket.url} target="_blank" rel="noreferrer">
+                {ticket.key}
+              </a>
+              <div className="ticket-main">
+                <div className="ticket-summary">{ticket.summary}</div>
+                <div className="ticket-assignee">
+                  {initials(ticket.assignee)} · {ticket.assignee}
+                </div>
+              </div>
+              <div className="ticket-side">
+                <span className={`status-pill ${statusClass(ticket.status)}`}>{ticket.status}</span>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </main>
   )
